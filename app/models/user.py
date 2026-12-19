@@ -16,6 +16,7 @@ from app.config.database import Base
 from app.models.base import SoftDeleteMixin, TimestampMixin
 from app.models.enums import (
     GraduationStatus,
+    MemberTrack,
     NotificationChannel,
     ProjectStatus,
     Qualification,
@@ -111,6 +112,10 @@ class User(Base, TimestampMixin, SoftDeleteMixin):
     graduation_status = Column(
         Enum(GraduationStatus), nullable=True, default=GraduationStatus.UNDERGRADUATE
     )
+
+    # 직군 (프로그래머/디자이너). 가입 시 선택하거나 운영진이 활동회원 명부
+    # xlsx로 일괄 입력한다. 기존 회원은 값이 없을 수 있어 nullable이다.
+    track = Column(Enum(MemberTrack), nullable=True)
 
     # Academic / professional info
     student_id = Column(String(50), nullable=True)

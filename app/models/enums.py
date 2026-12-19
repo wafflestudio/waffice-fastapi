@@ -34,6 +34,13 @@ class GraduationStatus(str, Enum):
     GRADUATE_STUDENT = "대학원생"
 
 
+class MemberTrack(str, Enum):
+    """회원의 직군. 디자이너는 학기 등록 시 회비 면제 판정에 쓰인다."""
+
+    PROGRAMMER = "programmer"
+    DESIGNER = "designer"
+
+
 class ActivityStatus(str, Enum):
     ACTIVE = "active"
     INACTIVE = "inactive"

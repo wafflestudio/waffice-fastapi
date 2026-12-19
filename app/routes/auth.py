@@ -557,6 +557,7 @@ async def signup(
             generation=request.generation,
             student_id=request.student_id,
             graduation_status=request.graduation_status,
+            track=request.track,
             requested_qualification=request.qualification,
             contact_email=str(request.email),
             privacy_policy_agreed=request.privacy_policy_agreed,

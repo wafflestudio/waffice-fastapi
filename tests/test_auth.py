@@ -12,6 +12,7 @@ from app.models import (
     AuditAction,
     AuditLog,
     MemberRole,
+    MemberTrack,
     Project,
     ProjectMember,
     Qualification,
@@ -255,6 +256,36 @@ class TestSignupEndpoint:
         assert (
             UserService.get_by_email(db, "newuser@example.com").is_superadmin is False
         )
+
+    def test_signup_stores_track(self, client, db):
+        """가입 시 선택한 직군이 저장된다."""
+        auth_token = create_auth_token(
+            "track_google_id", "track@example.com", is_new=True
+        )
+        response = client.post(
+            "/auth/signup",
+            json=self.signup_payload(
+                auth_token, student_id="2026-30001", track="designer"
+            ),
+        )
+
+        assert response.status_code == 200
+        assert response.json()["data"]["user"]["track"] == "designer"
+        user = UserService.get_by_email(db, "track@example.com")
+        assert user.track == MemberTrack.DESIGNER
+
+    def test_signup_without_track_leaves_it_null(self, client, db):
+        """직군은 선택 입력이라 기존 가입 요청도 그대로 통과한다."""
+        auth_token = create_auth_token(
+            "no_track_google_id", "notrack@example.com", is_new=True
+        )
+        response = client.post(
+            "/auth/signup",
+            json=self.signup_payload(auth_token, student_id="2026-30002"),
+        )
+
+        assert response.status_code == 200
+        assert response.json()["data"]["user"]["track"] is None
 
     def test_signup_bootstraps_superadmin_when_admin_exists(
         self, client, db, admin_user
