@@ -576,6 +576,10 @@ async def signup(
                 raise StudentIdAlreadyInUseError()
             if normalize_text(student_user.name) != normalize_text(request.name):
                 raise StudentIdNameMismatchError()
+            # 운영진이 명부로 이미 지정한 직군은 회비 면제 판정에 쓰이므로
+            # 가입 입력으로 덮어쓰지 않는다. 비어 있을 때만 가입 값을 받는다.
+            if student_user.track is not None:
+                signup_data.pop("track", None)
             user = UserService.update(
                 db,
                 student_user,
