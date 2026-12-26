@@ -4,8 +4,8 @@ from typing import NamedTuple
 
 from sqlalchemy.orm import Session
 
-from app.models import AuditAction, GraduationStatus, Qualification, User
-from app.services.audit_log import AuditLogService
+from app.models import GraduationStatus, Qualification, User
+from app.services.qualification import QualificationService
 from app.services.roster import ActiveMemberRosterRow
 
 
@@ -198,19 +198,8 @@ class ActiveRosterService:
                 _apply_roster_fields(row.user, row)
 
             for user in [row.user for row in diff.promote] + created_temporary:
-                old_qualification = user.qualification
-                user.qualification = Qualification.ACTIVE
-                AuditLogService.log(
-                    db,
-                    user_id=user.id,
-                    action=AuditAction.QUALIFICATION_CHANGED,
-                    payload={
-                        "from": old_qualification.value,
-                        "to": Qualification.ACTIVE.value,
-                        "reason": "활동회원 등록",
-                    },
-                    actor_id=actor_id,
-                    created_at=reference_date,
+                QualificationService.promote_to_active(
+                    db, user, actor_id=actor_id, created_at=reference_date
                 )
                 promoted.append(user)
 
@@ -218,19 +207,9 @@ class ActiveRosterService:
                 _apply_roster_fields(row.user, row)
 
             for user in diff.demote:
-                AuditLogService.log(
-                    db,
-                    user_id=user.id,
-                    action=AuditAction.QUALIFICATION_CHANGED,
-                    payload={
-                        "from": Qualification.ACTIVE.value,
-                        "to": Qualification.REGULAR.value,
-                        "reason": "활동 기간 종료",
-                    },
-                    actor_id=actor_id,
-                    created_at=reference_date,
+                QualificationService.demote_to_regular(
+                    db, user, actor_id=actor_id, created_at=reference_date
                 )
-                user.qualification = Qualification.REGULAR
                 demoted.append(user)
 
             db.commit()

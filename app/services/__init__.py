@@ -6,6 +6,7 @@ from app.services.email import EmailService
 from app.services.member import CannotRemoveSelfError, LastLeaderError, MemberService
 from app.services.object_storage import OCIObjectStorageService
 from app.services.project import ProjectService
+from app.services.qualification import QualificationService
 from app.services.request import RequestService
 from app.services.user import UserService
 
@@ -14,6 +15,7 @@ __all__ = [
     "ActiveRosterService",
     "AuditLogService",
     "ProjectService",
+    "QualificationService",
     "MemberService",
     "OCIObjectStorageService",
     "ActivityService",
