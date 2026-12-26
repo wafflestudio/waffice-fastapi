@@ -4,7 +4,7 @@ from typing import NamedTuple
 
 from sqlalchemy.orm import Session
 
-from app.models import AuditAction, GraduationStatus, Qualification, User
+from app.models import AuditAction, GraduationStatus, MemberTrack, Qualification, User
 from app.services.audit_log import AuditLogService
 from app.services.roster import ActiveMemberRosterRow
 
@@ -15,6 +15,7 @@ class ActiveRosterResolvedRow(NamedTuple):
     student_id: str
     generation: str | None
     graduation_status: GraduationStatus | None
+    track: MemberTrack | None
     user: User | None  # None -> no DB match, becomes a new temporary member
 
 
@@ -26,11 +27,13 @@ class ActiveRosterDiff(NamedTuple):
 
 
 def _apply_roster_fields(user: User, row: ActiveRosterResolvedRow) -> None:
-    """Fill a missing generation and update a provided graduation status."""
+    """Fill a missing generation and update a provided graduation status/track."""
     if row.generation is not None and user.generation is None:
         user.generation = row.generation
     if row.graduation_status is not None:
         user.graduation_status = row.graduation_status
+    if row.track is not None:
+        user.track = row.track
 
 
 class ActiveRosterService:
@@ -121,6 +124,7 @@ class ActiveRosterService:
                     row.student_id,
                     row.generation,
                     row.graduation_status,
+                    row.track,
                     user,
                 )
             )
@@ -167,7 +171,8 @@ class ActiveRosterService:
         Apply the diff in one transaction: create temporary members for
         `to_create`, promote them together with `diff.promote` to ACTIVE, and
         demote `diff.demote` to REGULAR. A provided generation fills only a
-        missing value, while a provided graduation_status updates the user.
+        missing value, while a provided graduation_status or track updates the
+        user.
         Every qualification change is logged to AuditLog,
         backdated to `reference_date`. Commits once at the end; rolls back on
         any error.
@@ -193,6 +198,7 @@ class ActiveRosterService:
                 for create_row, user in zip(diff.to_create, created_temporary):
                     user.generation = create_row.generation
                     user.graduation_status = create_row.graduation_status
+                    user.track = create_row.track
 
             for row in diff.promote:
                 _apply_roster_fields(row.user, row)

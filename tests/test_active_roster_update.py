@@ -22,7 +22,7 @@ from fastapi.testclient import TestClient
 from openpyxl import Workbook
 from sqlalchemy.orm import Session
 
-from app.models import AuditAction, GraduationStatus, Qualification, User
+from app.models import AuditAction, GraduationStatus, MemberTrack, Qualification, User
 from app.services import AuditLogService, UserService
 
 XLSX_CT = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -561,3 +561,100 @@ def test_apply_leaves_existing_generation_untouched_when_file_row_is_blank(
     assert user.qualification == Qualification.ACTIVE
     assert user.generation == "25"
     assert user.graduation_status == GraduationStatus.GRADUATE_STUDENT
+
+
+# === 직군 (track) column ===
+_TRACK_HEADERS = ("이름", "학번", "직군")
+
+
+def test_apply_sets_track_from_file(
+    client: TestClient, db: Session, admin_token: str, admin_user: User
+):
+    """직군 열이 있으면 기존 회원과 신규 임시 회원 모두에 반영된다."""
+    existing = _make_user(
+        db,
+        name="디자이너",
+        student_id="2021-92001",
+        qualification=Qualification.REGULAR,
+    )
+    response = _post_bytes(
+        client,
+        admin_token,
+        "/users/active-roster/apply",
+        _xlsx(
+            [
+                ("디자이너", "2021-92001", "디자이너"),
+                ("신규", "2021-92002", "프로그래머"),
+            ],
+            headers=_TRACK_HEADERS,
+        ),
+    )
+    assert response.status_code == 200
+
+    db.refresh(existing)
+    assert existing.track == MemberTrack.DESIGNER
+    created = UserService.get_by_student_id(db, "2021-92002")
+    assert created.track == MemberTrack.PROGRAMMER
+
+
+def test_apply_leaves_track_untouched_when_cell_is_blank(
+    client: TestClient, db: Session, admin_token: str, admin_user: User
+):
+    user = _make_user(
+        db,
+        name="유지",
+        student_id="2021-92003",
+        qualification=Qualification.ACTIVE,
+        track=MemberTrack.DESIGNER,
+    )
+    response = _post_bytes(
+        client,
+        admin_token,
+        "/users/active-roster/apply",
+        _xlsx([("유지", "2021-92003", "")], headers=_TRACK_HEADERS),
+    )
+    assert response.status_code == 200
+
+    db.refresh(user)
+    assert user.track == MemberTrack.DESIGNER
+
+
+def test_rejects_invalid_track_value(
+    client: TestClient, admin_token: str, admin_user: User
+):
+    response = _post_bytes(
+        client,
+        admin_token,
+        "/users/active-roster/preview",
+        _xlsx([("신규", "2021-92004", "기획자")], headers=_TRACK_HEADERS),
+    )
+    assert response.status_code == 400
+    error = response.json()["data"]["errors"][0]
+    assert error["code"] == "invalid_track"
+    assert error["field"] == "직군"
+
+
+def test_admin_can_update_track(
+    client: TestClient, db: Session, admin_token: str, regular_user: User
+):
+    response = client.patch(
+        f"/users/{regular_user.id}",
+        json={"track": "designer"},
+        headers=_auth(admin_token),
+    )
+    assert response.status_code == 200
+    assert response.json()["data"]["track"] == "designer"
+    db.refresh(regular_user)
+    assert regular_user.track == MemberTrack.DESIGNER
+
+
+def test_member_cannot_update_own_track(
+    client: TestClient, db: Session, regular_token: str, regular_user: User
+):
+    """직군은 회비 면제 판정에 쓰이므로 본인 프로필 수정으로는 바뀌지 않는다."""
+    response = client.patch(
+        "/users/me", json={"track": "designer"}, headers=_auth(regular_token)
+    )
+    assert response.status_code == 200
+    db.refresh(regular_user)
+    assert regular_user.track is None

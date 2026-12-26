@@ -500,8 +500,8 @@ async def preview_active_roster(
         description=(
             "활동회원 명부 파일 (.xlsx 또는 .csv). 첫 행은 헤더이며 이름 열(이름/성명/name)과 "
             "학번 열(학번/student_id/sid)이 있어야 합니다. 기수(기수/generation)와 "
-            "학적상태(학적상태/graduation_status, 값은 학부생/졸업생/휴학생/대학원생 중 하나)는 "
-            "선택 열이다."
+            "학적상태(학적상태/graduation_status, 값은 학부생/졸업생/휴학생/대학원생 중 하나), "
+            "직군(직군/구분/track, 값은 프로그래머/디자이너 중 하나)은 선택 열이다."
         ),
     ),
     reference_date: int
@@ -525,7 +525,7 @@ async def preview_active_roster(
     ACTIVE status (demoted to REGULAR), and members whose ACTIVE status is
     unchanged. Call `/users/active-roster/apply` with the same file to commit.
 
-    기수/학적 상태 columns are optional. A provided generation fills only a
+    기수/학적 상태/직군 columns are optional. A provided generation fills only a
     null generation; a provided graduation status is updated. Blank cells
     never erase existing data and remain null for brand-new temporary members.
     """
@@ -564,8 +564,8 @@ async def apply_active_roster(
         description=(
             "활동회원 명부 파일 (.xlsx 또는 .csv). 첫 행은 헤더이며 이름 열(이름/성명/name)과 "
             "학번 열(학번/student_id/sid)이 있어야 합니다. 기수(기수/generation)와 "
-            "학적상태(학적상태/graduation_status, 값은 학부생/졸업생/휴학생/대학원생 중 하나)는 "
-            "선택 열이다."
+            "학적상태(학적상태/graduation_status, 값은 학부생/졸업생/휴학생/대학원생 중 하나), "
+            "직군(직군/구분/track, 값은 프로그래머/디자이너 중 하나)은 선택 열이다."
         ),
     ),
     reference_date: int
@@ -587,7 +587,7 @@ async def apply_active_roster(
     still reflects the intended effective date.
 
     A provided 기수 fills only a null generation on an existing member; a
-    provided 학적상태 updates the graduation status. Omitting a column or
+    provided 학적상태 or 직군 updates the graduation status or track. Omitting a column or
     leaving a cell blank never overwrites existing data.
     """
     resolved, diff = await _parse_and_diff_active_roster(file, db)

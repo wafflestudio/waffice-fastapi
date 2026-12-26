@@ -12,6 +12,7 @@ from app.models import (
     AuditAction,
     AuditLog,
     MemberRole,
+    MemberTrack,
     Project,
     ProjectMember,
     Qualification,
@@ -256,6 +257,36 @@ class TestSignupEndpoint:
             UserService.get_by_email(db, "newuser@example.com").is_superadmin is False
         )
 
+    def test_signup_stores_track(self, client, db):
+        """가입 시 선택한 직군이 저장된다."""
+        auth_token = create_auth_token(
+            "track_google_id", "track@example.com", is_new=True
+        )
+        response = client.post(
+            "/auth/signup",
+            json=self.signup_payload(
+                auth_token, student_id="2026-30001", track="designer"
+            ),
+        )
+
+        assert response.status_code == 200
+        assert response.json()["data"]["user"]["track"] == "designer"
+        user = UserService.get_by_email(db, "track@example.com")
+        assert user.track == MemberTrack.DESIGNER
+
+    def test_signup_without_track_leaves_it_null(self, client, db):
+        """직군은 선택 입력이라 기존 가입 요청도 그대로 통과한다."""
+        auth_token = create_auth_token(
+            "no_track_google_id", "notrack@example.com", is_new=True
+        )
+        response = client.post(
+            "/auth/signup",
+            json=self.signup_payload(auth_token, student_id="2026-30002"),
+        )
+
+        assert response.status_code == 200
+        assert response.json()["data"]["user"]["track"] is None
+
     def test_signup_bootstraps_superadmin_when_admin_exists(
         self, client, db, admin_user
     ):
@@ -347,6 +378,62 @@ class TestSignupEndpoint:
         db.refresh(membership)
         assert membership.user_id == temporary_user.id
         assert membership.left_at is None
+
+    def test_signup_keeps_admin_assigned_track_of_temporary_member(self, client, db):
+        """운영진이 지정한 임시 회원의 직군은 가입 입력으로 바뀌지 않는다."""
+        temporary_user = UserService.create(
+            db,
+            name="직군지정",
+            student_id="2021-77781",
+            is_temporary=True,
+            track=MemberTrack.PROGRAMMER,
+        )
+        db.commit()
+
+        auth_token = create_auth_token(
+            "track_kept_google_id", "trackkept@example.com", is_new=True
+        )
+        response = client.post(
+            "/auth/signup",
+            json=self.signup_payload(
+                auth_token,
+                name=temporary_user.name,
+                student_id=temporary_user.student_id,
+                track="designer",
+            ),
+        )
+
+        assert response.status_code == 200
+        assert response.json()["data"]["user"]["track"] == "programmer"
+        db.refresh(temporary_user)
+        assert temporary_user.track == MemberTrack.PROGRAMMER
+
+    def test_signup_fills_track_of_temporary_member_without_one(self, client, db):
+        """임시 회원에 직군이 없으면 가입 입력을 그대로 받는다."""
+        temporary_user = UserService.create(
+            db,
+            name="직군없음",
+            student_id="2021-77782",
+            is_temporary=True,
+        )
+        db.commit()
+
+        auth_token = create_auth_token(
+            "track_filled_google_id", "trackfilled@example.com", is_new=True
+        )
+        response = client.post(
+            "/auth/signup",
+            json=self.signup_payload(
+                auth_token,
+                name=temporary_user.name,
+                student_id=temporary_user.student_id,
+                track="designer",
+            ),
+        )
+
+        assert response.status_code == 200
+        db.refresh(temporary_user)
+        assert temporary_user.track == MemberTrack.DESIGNER
 
     def test_signup_claims_temporary_member_despite_whitespace_and_zero_width_diff(
         self, client, db
