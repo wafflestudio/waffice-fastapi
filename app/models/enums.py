@@ -25,6 +25,12 @@ class AuditAction(str, Enum):
     PROJECT_JOINED = "project_joined"
     PROJECT_LEFT = "project_left"
     PROJECT_ROLE_CHANGED = "project_role_changed"
+    SEMESTER_REGISTRATION_SUBMITTED = "semester_registration_submitted"
+    SEMESTER_REGISTRATION_UPDATED = "semester_registration_updated"
+    SEMESTER_REGISTRATION_PAYMENT_CONFIRMED = "semester_registration_payment_confirmed"
+    SEMESTER_REGISTRATION_EXEMPTED = "semester_registration_exempted"
+    SEMESTER_REGISTRATION_REJECTED = "semester_registration_rejected"
+    SEMESTER_REGISTRATION_RESTORED = "semester_registration_restored"
 
 
 class GraduationStatus(str, Enum):
@@ -39,6 +45,19 @@ class MemberTrack(str, Enum):
 
     PROGRAMMER = "programmer"
     DESIGNER = "designer"
+
+
+class SemesterRegistrationStatus(str, Enum):
+    """학기 등록 상태. 미제출은 등록 행이 없는 것으로 표현한다."""
+
+    PENDING = "pending"  # 제출함, 입금 확인 대기
+    CONFIRMED = "confirmed"  # 입금 확인 또는 면제로 확정
+    REJECTED = "rejected"  # 운영팀원이 거부
+
+
+class FeeExemptionReason(str, Enum):
+    DESIGNER = "designer"
+    SEMINAR_LEADER = "seminar_leader"
 
 
 class ActivityStatus(str, Enum):
