@@ -56,10 +56,25 @@ def engine():
     return Engine
 
 
+def _delete_all_rows(engine) -> None:
+    """Empty every table. TRUNCATE is slow DDL in MySQL, so use DELETE."""
+    with engine.connect() as conn:
+        conn.execute(text("SET FOREIGN_KEY_CHECKS = 0"))
+        for table in reversed(Base.metadata.sorted_tables):
+            conn.execute(table.delete())
+        conn.execute(text("SET FOREIGN_KEY_CHECKS = 1"))
+        conn.commit()
+
+
 @pytest.fixture(scope="session")
 def tables(engine):
-    """Run migrations once for the test session."""
+    """Run migrations once for the test session.
+
+    Migrations also seed rows (e.g. the 운영팀 project), which only the first
+    test would see, so clear them to give every test the same empty database.
+    """
     run_migrations()
+    _delete_all_rows(engine)
     yield
 
 
@@ -73,13 +88,8 @@ def db(engine, tables) -> Session:
 
     session.close()
 
-    # Delete all rows after each test for isolation. TRUNCATE is slow DDL in MySQL.
-    with engine.connect() as conn:
-        conn.execute(text("SET FOREIGN_KEY_CHECKS = 0"))
-        for table in reversed(Base.metadata.sorted_tables):
-            conn.execute(table.delete())
-        conn.execute(text("SET FOREIGN_KEY_CHECKS = 1"))
-        conn.commit()
+    # Delete all rows after each test for isolation.
+    _delete_all_rows(engine)
 
 
 @pytest.fixture(scope="function")
