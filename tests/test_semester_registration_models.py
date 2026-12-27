@@ -63,7 +63,6 @@ def test_defaults(db: Session, active_user: User):
     assert period.exempt_seminar_leader is False
     assert period.collect_signature is False
     assert registration.status == SemesterRegistrationStatus.PENDING
-    assert registration.is_late is False
     assert registration.exemption_reason is None
 
 

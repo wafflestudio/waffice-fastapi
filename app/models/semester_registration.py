@@ -117,8 +117,6 @@ class SemesterRegistration(Base, TimestampMixin):
         default=SemesterRegistrationStatus.PENDING,
     )
     submitted_at = Column(BigInteger, nullable=False)
-    # 등록 마감 후 링크로 제출한 건
-    is_late = Column(Boolean, nullable=False, default=False, server_default=text("0"))
 
     # 기간 안에서 유일한 입금자명. 동명이인이면 이름 뒤에 숫자를 붙인다.
     # 회비 단계를 건너뛰는 면제자는 NULL이다.
