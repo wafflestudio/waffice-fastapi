@@ -150,21 +150,6 @@ def upgrade() -> None:
         sa.UniqueConstraint("user_id", name="uq_member_signatures_user_id"),
     )
 
-    op.add_column(
-        "project_members", sa.Column("closed_by_period_id", sa.Integer(), nullable=True)
-    )
-    op.create_index(
-        "idx_members_closed_by_period", "project_members", ["closed_by_period_id"]
-    )
-    op.create_foreign_key(
-        "fk_project_members_closed_by_period",
-        "project_members",
-        "semester_registration_periods",
-        ["closed_by_period_id"],
-        ["id"],
-        ondelete="SET NULL",
-    )
-
     _set_audit_actions(_OLD_ACTIONS + _NEW_ACTIONS)
 
 
@@ -174,12 +159,6 @@ def downgrade() -> None:
     values = ", ".join(f"'{action}'" for action in _NEW_ACTIONS)
     op.execute(f"DELETE FROM audit_logs WHERE action IN ({values})")
     _set_audit_actions(_OLD_ACTIONS)
-
-    op.drop_constraint(
-        "fk_project_members_closed_by_period", "project_members", type_="foreignkey"
-    )
-    op.drop_index("idx_members_closed_by_period", table_name="project_members")
-    op.drop_column("project_members", "closed_by_period_id")
 
     op.drop_table("member_signatures")
     op.drop_table("semester_registrations")

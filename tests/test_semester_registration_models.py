@@ -12,10 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.models import (
     AuditAction,
-    MemberRole,
     MemberSignature,
-    Project,
-    ProjectMember,
     RegistrationTarget,
     SemesterRegistration,
     SemesterRegistrationPeriod,
@@ -135,31 +132,14 @@ def test_period_with_registrations_cannot_be_deleted(db: Session, active_user: U
     db.rollback()
 
 
-def test_deleting_unused_period_clears_targets_and_membership_marker(
-    db: Session, active_user: User
-):
+def test_deleting_unused_period_clears_targets(db: Session, active_user: User):
     period = _period(db)
-    project = Project(name="등록 테스트", started_at=date(2026, 9, 1))
-    db.add(project)
-    db.flush()
-    membership = ProjectMember(
-        project_id=project.id,
-        user_id=active_user.id,
-        role=MemberRole.MEMBER,
-        left_at=period.end_date,
-        closed_by_period_id=period.id,
-    )
-    db.add_all(
-        [membership, RegistrationTarget(period_id=period.id, user_id=active_user.id)]
-    )
+    db.add(RegistrationTarget(period_id=period.id, user_id=active_user.id))
     db.commit()
 
     db.delete(period)
     db.commit()
 
-    db.refresh(membership)
-    assert membership.closed_by_period_id is None
-    assert membership.left_at == date(2027, 3, 7)
     assert db.query(RegistrationTarget).count() == 0
 
 
