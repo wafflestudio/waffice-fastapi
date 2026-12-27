@@ -106,7 +106,6 @@ def upgrade() -> None:
         ),
         sa.Column("submitted_at", sa.BigInteger(), nullable=False),
         sa.Column("depositor_name", sa.String(length=110), nullable=True),
-        sa.Column("payment_checked_at", sa.BigInteger(), nullable=True),
         sa.Column("payment_confirmed_at", sa.BigInteger(), nullable=True),
         sa.Column("payment_confirmed_by_id", sa.Integer(), nullable=True),
         sa.Column(

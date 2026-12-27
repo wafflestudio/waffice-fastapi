@@ -121,8 +121,6 @@ class SemesterRegistration(Base, TimestampMixin):
     # 기간 안에서 유일한 입금자명. 동명이인이면 이름 뒤에 숫자를 붙인다.
     # 회비 단계를 건너뛰는 면제자는 NULL이다.
     depositor_name = Column(String(110), nullable=True)
-    # 회원이 입금 완료를 체크한 시각
-    payment_checked_at = Column(BigInteger, nullable=True)
     # 운영팀원이 입금을 확인한 시각과 확인자. 면제자는 NULL이다.
     payment_confirmed_at = Column(BigInteger, nullable=True)
     payment_confirmed_by_id = Column(
