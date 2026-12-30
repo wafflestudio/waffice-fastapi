@@ -89,10 +89,16 @@ from app.routes import (
     certificates,
     profile_image,
     projects,
+    registration,
     requests,
     users,
 )
 
+app.include_router(
+    registration.router,
+    prefix="/semester-registrations",
+    tags=["Semester registrations"],
+)
 app.include_router(auth.router, prefix="/auth", tags=["Auth"])
 app.include_router(users.router, prefix="/users", tags=["Users"])
 app.include_router(projects.router, prefix="/projects", tags=["Projects"])

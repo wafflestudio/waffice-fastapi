@@ -1,4 +1,5 @@
 from sqlalchemy import (
+    JSON,
     BigInteger,
     Boolean,
     Column,
@@ -31,6 +32,7 @@ class SemesterRegistrationPeriod(Base, TimestampMixin):
     # left_at에도 이 날짜가 들어간다.
     end_date = Column(Date, nullable=False)
 
+    project_ids = Column(JSON, nullable=True)
     fee_amount = Column(Integer, nullable=False)
     bank_account = Column(String(200), nullable=False)
 
@@ -116,6 +118,10 @@ class SemesterRegistration(Base, TimestampMixin):
         nullable=False,
         default=SemesterRegistrationStatus.PENDING,
     )
+    wants_kakao_invite = Column(Boolean, nullable=True)
+    projects = Column(JSON, nullable=True)
+    # Only undo membership changes made by this registration.
+    activation = Column(JSON, nullable=True)
     submitted_at = Column(BigInteger, nullable=False)
 
     # 기간 안에서 유일한 입금자명. 동명이인이면 이름 뒤에 숫자를 붙인다.
@@ -165,3 +171,21 @@ class MemberSignature(Base, TimestampMixin):
     user = relationship("User", foreign_keys=[user_id])
 
     __table_args__ = (UniqueConstraint("user_id", name="uq_member_signatures_user_id"),)
+
+
+class DepositorReservation(Base):
+    """송금 전에 입금자명을 확보한다. 예약만으로는 제출로 집계하지 않는다."""
+
+    __tablename__ = "depositor_reservations"
+    period_id = Column(
+        Integer,
+        ForeignKey("semester_registration_periods.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    user_id = Column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    name = Column(String(110), nullable=False)
+    __table_args__ = (
+        UniqueConstraint("period_id", "name", name="uq_depositor_period_name"),
+    )
