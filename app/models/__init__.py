@@ -11,6 +11,7 @@ from app.models.enums import (
     CertificateStatus,
     GraduationStatus,
     MemberRole,
+    MemberTrack,
     ProjectStatus,
     Qualification,
 )
@@ -27,6 +28,7 @@ __all__ = [
     "AuditAction",
     "ProjectStatus",
     "MemberRole",
+    "MemberTrack",
     "ApprovalStatus",
     "User",
     "AuditLog",

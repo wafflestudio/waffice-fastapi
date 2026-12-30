@@ -3,7 +3,12 @@ from typing import TYPE_CHECKING, Literal
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from pydantic.json_schema import SkipJsonSchema
 
-from app.models.enums import GraduationStatus, NotificationChannel, Qualification
+from app.models.enums import (
+    GraduationStatus,
+    MemberTrack,
+    NotificationChannel,
+    Qualification,
+)
 from app.schemas.common import Website
 
 if TYPE_CHECKING:
@@ -51,6 +56,10 @@ class SignupRequest(BaseModel):
     )
     graduation_status: GraduationStatus = Field(
         description="학부생, 졸업생, 휴학생, 대학원생",
+    )
+    track: MemberTrack | None = Field(
+        default=None,
+        description="직군: programmer(프로그래머) 또는 designer(디자이너)",
     )
     qualification: Qualification = Field(
         description="Requested membership qualification; account remains pending until approval",
@@ -229,6 +238,13 @@ class UserUpdateRequest(_ProfileUpdateFields):
         description="Generation/cohort identifier",
         examples=["24.5", "25.0"],
     )
+    track: MemberTrack | None = Field(
+        default=None,
+        description=(
+            "직군: programmer(프로그래머) 또는 designer(디자이너). "
+            "학기 등록 회비 면제 판정에 쓰이므로 운영진만 수정한다."
+        ),
+    )
     qualification_change_reason: str | None = Field(
         default=None,
         description=(
@@ -353,6 +369,10 @@ class UserDetail(BaseModel):
             "wasn't provided in the upload."
         ),
         examples=["학부생", "졸업생", "휴학생", "대학원생"],
+    )
+    track: MemberTrack | None = Field(
+        default=None,
+        description=("직군: programmer(프로그래머) 또는 designer(디자이너). " "아직 입력되지 않은 회원은 null"),
     )
     is_leader: bool = Field(description="Whether the user has leader privileges")
     is_admin: bool = Field(description="Whether the user has admin privileges")

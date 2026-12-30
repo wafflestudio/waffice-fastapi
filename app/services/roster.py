@@ -11,7 +11,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
 from app.exceptions import EmptyRosterError, InvalidRosterFileError, RosterTooLargeError
-from app.models import GraduationStatus, MemberRole
+from app.models import GraduationStatus, MemberRole, MemberTrack
 from app.utils.text import normalize_text
 
 MAX_ROWS = 2000
@@ -30,6 +30,14 @@ _STUDENT_ID_HEADERS = {"학번", "studentid", "sid", "학번sid"}
 _GENERATION_HEADERS = {"기수", "generation"}
 _GRADUATION_STATUS_HEADERS = {"재학여부", "학적상태", "graduationstatus"}
 _GRADUATION_STATUS_BY_LABEL = {status.value: status for status in GraduationStatus}
+_TRACK_HEADERS = {"직군", "구분", "track"}
+_TRACK_BY_LABEL = {
+    "프로그래머": MemberTrack.PROGRAMMER,
+    "개발자": MemberTrack.PROGRAMMER,
+    "programmer": MemberTrack.PROGRAMMER,
+    "디자이너": MemberTrack.DESIGNER,
+    "designer": MemberTrack.DESIGNER,
+}
 
 PROJECT_MEMBER_HEADERS = ("이름", "이메일", "학번", "역할", "포지션")
 _PROJECT_MEMBER_ROLES = {"팀장": MemberRole.LEADER, "팀원": MemberRole.MEMBER}
@@ -197,6 +205,7 @@ class ActiveMemberRosterRow(NamedTuple):
     student_id: str
     generation: str | None
     graduation_status: GraduationStatus | None
+    track: MemberTrack | None = None
 
 
 def parse_active_member_roster(
@@ -205,7 +214,7 @@ def parse_active_member_roster(
     """
     Parse an .xlsx or .csv 활동회원 명부 for the active-roster bulk update.
 
-    이름/학번은 필수, 기수/학적상태는 선택 컬럼이다: 헤더 자체가 없거나 특정
+    이름/학번은 필수, 기수/학적상태/직군은 선택 컬럼이다: 헤더 자체가 없거나 특정
     행의 셀이 비어 있으면 그 필드는 `None`으로 남는다 (신규로 생성되는 임시
     회원에 "26"/"학부생" 같은 실제 값처럼 보이는 기본값을 채우지 않기 위함 --
     호출자가 결정하는 부분).
@@ -246,6 +255,7 @@ def parse_active_member_roster(
     graduation_status_idx = next(
         (indexes[key] for key in indexes if key in _GRADUATION_STATUS_HEADERS), None
     )
+    track_idx = next((indexes[key] for key in indexes if key in _TRACK_HEADERS), None)
 
     if name_idx is None:
         raise InvalidRosterFileError("이름 헤더를 찾을 수 없습니다.")
@@ -265,12 +275,14 @@ def parse_active_member_roster(
         student_id = _cell(row, student_id_idx)
         generation_cell = _cell(row, generation_idx)
         graduation_status_cell = _cell(row, graduation_status_idx)
+        track_cell = _cell(row, track_idx)
 
         if (
             not row_name
             and not student_id
             and not generation_cell
             and not graduation_status_cell
+            and not track_cell
         ):
             continue  # fully-empty spacer row
 
@@ -334,6 +346,20 @@ def parse_active_member_roster(
                 )
                 continue
 
+        track: MemberTrack | None = None
+        if track_cell:
+            track = _TRACK_BY_LABEL.get(track_cell.lower())
+            if track is None:
+                errors.append(
+                    _project_member_error(
+                        row_number,
+                        "직군",
+                        "invalid_track",
+                        "직군은 프로그래머/디자이너 중 하나여야 합니다.",
+                    )
+                )
+                continue
+
         valid.append(
             ActiveMemberRosterRow(
                 row_number,
@@ -341,6 +367,7 @@ def parse_active_member_roster(
                 student_id,
                 generation_cell or None,
                 graduation_status,
+                track,
             )
         )
 
