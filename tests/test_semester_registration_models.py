@@ -19,6 +19,7 @@ from app.models import (
     SemesterRegistrationStatus,
     User,
 )
+from app.models.semester_registration import DepositorReservation
 from app.services import AuditLogService
 
 
@@ -159,3 +160,22 @@ def test_audit_log_accepts_registration_actions(
     db.commit()
 
     assert log.action == action
+
+
+def test_reservations_are_unique_and_do_not_count_as_submissions(
+    db: Session, active_user: User, regular_user: User
+):
+    period = _period(db)
+
+    def reserve(user, name):
+        return DepositorReservation(period_id=period.id, user_id=user.id, name=name)
+
+    db.add(reserve(active_user, "홍길동"))
+    db.commit()
+    _assert_rejected(db, reserve(regular_user, "홍길동"))
+    _assert_rejected(db, reserve(active_user, "홍길동1"))
+    assert db.query(SemesterRegistration).count() == 0
+
+    db.delete(period)
+    db.commit()
+    assert db.query(DepositorReservation).count() == 0
